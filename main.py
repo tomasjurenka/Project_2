@@ -4,82 +4,121 @@ main.py: druhý projekt do Engeto Online Python Akademie
 author: Tomáš Jurenka
 email: jurenka-tomas@seznam.cz
 """
+
 import random
 import time
-from colorama import init, Fore, Style
-init(autoreset=True)
 
-start = time.time()
-print("Hi there!")
-print(Fore.RED + 47 * "-")
-print("I've generated a random 4 digit number for you.")
-print("Let's play a bulls and cows game.")
-print(Fore.RED + 47 * "-")
-print("Enter a number:")
-print(Fore.RED + 47 * "-")
+NUMBER_LENGTH = 4
+BORDER_LINE = 47 * "-"
+PROMPT = ">>> "
 
-def pc_hada():
-    """Vygeneruje tajné čtyřciferné číslo."""
-    
-    cisla = random.sample(range(10), 4)
-    if cisla[0] == 0:
-        cisla[0], cisla[1] = cisla[1], cisla[0]
-    return "".join(map(str, cisla))
 
-def upozorneni(hrac):
-    """Zkontorluje jestli vstup od uživatele je validní."""
+def generate_secret_number() -> str:
+    """
+    Generate a secret number with unique digits.
 
-    if not hrac.isdigit():
-        return "Musíš zadat pouze číslice"
-    if hrac[0] == "0":
-        return "První číslo nesmí začínat 0"
-    if len(hrac) != 4:
-        return "Zadej přesně 4 číslice"    
-    if len(set(hrac)) != 4:
-        return "Číslice se nesmí opakovat"
-    return None
+    The number has a defined length and does not start with zero.
+    """
+    digits = random.sample(range(10), NUMBER_LENGTH)
 
-def skore(secret: str, guess: str) -> tuple[int, int]:
-    """Spočítá správně bulls a cows."""
+    if digits[0] == 0:
+        digits[0], digits[1] = digits[1], digits[0]
 
-    bulls = sum(s == g for s, g in zip(secret, guess))
-    cows = sum(g in secret for g in guess) - bulls
+    return "".join(map(str, digits))
+
+
+def validate_guess(guess: str) -> tuple[bool, str]:
+    """Validate user's guess."""
+    if len(guess) != NUMBER_LENGTH:
+        return False, f"Enter exactly {NUMBER_LENGTH} digits."
+
+    if not guess.isdigit():
+        return False, "You must enter digits only."
+
+    if guess[0] == "0":
+        return False, "The first digit must not be zero."
+
+    if len(set(guess)) != NUMBER_LENGTH:
+        return False, "Digits must not repeat."
+
+    return True, ""
+
+
+def get_score(secret_number: str, guess: str) -> tuple[int, int]:
+    """Count bulls and cows."""
+    bulls = sum(
+        secret_digit == guess_digit
+        for secret_digit, guess_digit in zip(secret_number, guess)
+    )
+    cows = sum(digit in secret_number for digit in guess) - bulls
+
     return bulls, cows
 
-def plural(n: int, one: str, many: str) -> str:
-    """Vrátí správný tvar slova."""
 
-    return one if n == 1 else many
+def plural(number: int, singular: str, plural_form: str) -> str:
+    """Return the correct singular or plural word form."""
+    return singular if number == 1 else plural_form
 
-pokusy = 0
-tajne = pc_hada()
 
-while True:
-    hrac = input(Fore.RED + ">>> " + Fore.YELLOW)
-    print(Fore.RED + 47 * "-")
+def print_intro() -> None:
+    """Print the greeting and intro text."""
+    print("Hi there!")
+    print(BORDER_LINE)
+    print("I've generated a random 4 digit number for you.")
+    print("Let's play a bulls and cows game.")
+    print(BORDER_LINE)
+    print("Enter a number:")
+    print(BORDER_LINE)
 
-    chyba = upozorneni(hrac)
-    if chyba:
-        print(chyba)
-        continue
 
-    pokusy += 1
-    bulls, cows = skore(tajne, hrac)
-    print(f"{Fore.YELLOW}{bulls}{Style.RESET_ALL} "
-          f"{plural(bulls, 'bull', 'bulls')}"
-          f"{Fore.RED},{Style.RESET_ALL} "
-          f"{Fore.YELLOW}{cows}{Style.RESET_ALL} "
-          f"{plural(cows, 'cow', 'cows')}")
+def print_score(bulls: int, cows: int) -> None:
+    """Print the score with correct singular or plural word forms."""
+    print(
+        f"{bulls} {plural(bulls, 'bull', 'bulls')}, "
+        f"{cows} {plural(cows, 'cow', 'cows')}"
+    )
 
-    if bulls == 4:
-        end = time.time()
-        difference = int(end - start)
-        minutes, seconds = divmod(difference, 60) 
 
-        print("Correct, you've guessed the right number")
-        print(f"in {pokusy} {plural(pokusy, 'guess', 'guesses')}!")
-        print(f"Time taken: {minutes} min {seconds} sec")
-        print(Fore.RED + 47 * "-")
-        print("That's amazing!")
-        break
+def print_final_message(attempts: int, elapsed_time: int) -> None:
+    """Print the final message after the correct guess."""
+    minutes, seconds = divmod(elapsed_time, 60)
 
+    print("Correct, you've guessed the right number")
+    print(f"in {attempts} {plural(attempts, 'guess', 'guesses')}!")
+    print(f"Time taken: {minutes} min {seconds} sec")
+    print(BORDER_LINE)
+    print("That's amazing!")
+
+
+def main() -> None:
+    """Run the Bulls and Cows game."""
+    secret_number = generate_secret_number()
+    attempts = 0
+    start_time = time.time()
+
+    print_intro()
+
+    while True:
+        guess = input(PROMPT).strip()
+        print(BORDER_LINE)
+
+        is_valid, message = validate_guess(guess)
+
+        if not is_valid:
+            print(f"Invalid input: {message}")
+            continue
+
+        attempts += 1
+        bulls, cows = get_score(secret_number, guess)
+
+        if bulls == NUMBER_LENGTH:
+            elapsed_time = int(time.time() - start_time)
+            print_final_message(attempts, elapsed_time)
+            break
+
+        print_score(bulls, cows)
+        print(BORDER_LINE)
+
+
+if __name__ == "__main__":
+    main()
